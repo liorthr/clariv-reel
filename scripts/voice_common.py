@@ -1,10 +1,14 @@
-"""Outils communs voix : Edge TTS (2 rôles : Léo et l'interlocuteur), ffmpeg, contrôle d'identité de la voix.
+"""Outils communs voix : Qwen3-TTS (Apache-2.0, local, gratuit, sans compte), ffmpeg, contrôles.
 
-Le service Edge TTS peut, sous charge, renvoyer SANS ERREUR la voix par défaut (constaté le 2026-12-03 :
-3 voix féminines demandées, 3 fois l'audio de fr-FR-DeniseNeural). Chaque synthèse est donc vérifiée :
-hauteur médiane (F0) dans la plage attendue pour le rôle, sinon nouvel essai, puis échec propre.
+Deux voix figées (config/voice.json -> roles) : chaque réplique est clonée à partir d'une référence de ~6 s
+(assets/voices/<rôle>.wav), voix synthétiques conçues par description : aucune personne réelle n'est imitée.
+Les modèles neuronaux peuvent sauter, répéter ou inventer des mots : chaque réplique est donc
+1. transcrite par faster-whisper et comparée au texte demandé (score >= asr.min_score) ;
+2. contrôlée en hauteur (F0 médiane dans la plage du rôle : pas de dérive de timbre) ;
+sinon nouvel essai (graine différente), puis échec propre. La transcription donne aussi l'horodatage mot à mot
+des sous-titres.
 """
-import asyncio, json, os, ssl, subprocess, time
+import json, subprocess, sys, time
 from pathlib import Path
 
 import numpy as np
@@ -12,38 +16,12 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 VOICE = json.loads((ROOT / "config/voice.json").read_text())
 SR = int(VOICE["sample_rate"])
+_tts = None
+_prompts = {}
 
 
 def role(name: str) -> dict:
     return VOICE["roles"][name]
-
-
-def _patch_ssl():
-    # Respecte SSL_CERT_FILE (proxys d'entreprise / bacs à sable). Sans effet en CI.
-    ca = os.environ.get("SSL_CERT_FILE")
-    if ca and os.path.exists(ca):
-        import edge_tts.communicate as c
-        c._SSL_CTX = ssl.create_default_context(cafile=ca)
-
-
-async def _edge(text: str, out_mp3: Path, r: dict):
-    import edge_tts
-    _patch_ssl()
-    com = edge_tts.Communicate(
-        text, r["voice"], rate=r.get("rate", "+0%"), pitch=r.get("pitch", "+0Hz"),
-        boundary="WordBoundary", proxy=os.environ.get("HTTPS_PROXY") or None,
-    )
-    words, audio = [], bytearray()
-    async for ch in com.stream():
-        if ch["type"] == "audio":
-            audio += ch["data"]
-        elif ch["type"] == "WordBoundary":
-            s = ch["offset"] / 1e7
-            words.append({"text": ch["text"], "start": round(s, 3), "end": round(s + ch["duration"] / 1e7, 3)})
-    if not audio or not words:
-        raise RuntimeError("Edge TTS a renvoyé un flux vide")
-    out_mp3.write_bytes(bytes(audio))
-    return words
 
 
 def decode(path: Path, sr: int = SR, channels: int = 1) -> np.ndarray:
@@ -72,30 +50,62 @@ def median_f0(x: np.ndarray, sr: int = SR) -> float:
     return float(np.median(f0s)) if f0s else 0.0
 
 
-def check_identity(mp3: Path, r: dict) -> float:
-    f0 = median_f0(decode(mp3))
-    lo, hi = r["f0_range"]
+def check_identity(path: Path, role_name: str) -> float:
+    f0 = median_f0(decode(path))
+    lo, hi = role(role_name)["f0_range"]
     if not (lo <= f0 <= hi):
-        raise RuntimeError(f"voix suspecte : F0 médiane {f0:.0f} Hz hors [{lo}, {hi}] pour {r['voice']} (repli silencieux du service ?)")
+        raise RuntimeError(f"timbre suspect : F0 médiane {f0:.0f} Hz hors [{lo}, {hi}] pour {role_name}")
     return f0
 
 
-def synthesize(text: str, out_mp3: Path, role_name: str = "leo", attempts: int = 4):
-    """Synthèse avec la voix figée du rôle, contrôle d'identité. Essais avec backoff, puis échec propre (aucun repli)."""
-    if VOICE["engine"] != "edge-tts":
+def _model():
+    global _tts
+    if _tts is None:
+        import torch
+        from huggingface_hub import snapshot_download
+        from qwen_tts import Qwen3TTSModel
+        m = VOICE["model"]
+        path = snapshot_download(m["repo"], revision=m["revision"])
+        _tts = Qwen3TTSModel.from_pretrained(path, device_map="cpu", dtype=torch.float32)
+    return _tts
+
+
+def _prompt(role_name: str):
+    if role_name not in _prompts:
+        r = role(role_name)
+        _prompts[role_name] = _model().create_voice_clone_prompt(ref_audio=str(ROOT / r["ref_audio"]), ref_text=r["ref_text"])
+    return _prompts[role_name]
+
+
+def synthesize(text: str, out_wav: Path, role_name: str = "leo", attempts: int | None = None):
+    """Synthèse avec la voix figée du rôle + contrôles (texte, timbre). Renvoie les mots horodatés (s).
+    Essais avec graines différentes, puis échec propre (aucun repli sur une autre voix)."""
+    if VOICE["engine"] != "qwen3-tts":
         raise SystemExit(f"Moteur {VOICE['engine']} non géré.")
-    r = role(role_name)
+    import soundfile as sf
+    import torch
+    sys.path.insert(0, str(Path(__file__).parent))
+    import asr_check
+    attempts = attempts or int(VOICE.get("attempts", 4))
+    min_score = float(VOICE["asr"]["min_score"])
     last = None
     for i in range(attempts):
         try:
-            words = asyncio.run(_edge(text, out_mp3, r))
-            check_identity(out_mp3, r)
+            torch.manual_seed(1234 + 7919 * i)
+            t0 = time.time()
+            w, sr = _model().generate_voice_clone(text=text, language="French", voice_clone_prompt=_prompt(role_name))
+            sf.write(out_wav, w[0], sr)
+            words = asr_check.transcribe(str(out_wav))
+            sc = asr_check.score(text, words)
+            if sc < min_score:
+                raise RuntimeError(f"texte non conforme (score {sc:.2f}) : « {' '.join(x['text'] for x in words)} »")
+            check_identity(out_wav, role_name)
+            print(f"[tts] {role_name} {len(w[0]) / sr:.1f} s en {time.time() - t0:.0f} s, score {sc:.2f}", flush=True)
             return words
         except Exception as e:  # noqa
             last = e
-            print(f"[tts] {role_name} essai {i + 1}/{attempts} échoué : {type(e).__name__}: {e}")
-            time.sleep(3 * (i + 1))
-    raise SystemExit(f"[tts] ÉCHEC Edge TTS ({role_name}) après {attempts} essais ({last}). Pas de repli de voix.")
+            print(f"[tts] {role_name} essai {i + 1}/{attempts} rejeté : {type(e).__name__}: {e}", flush=True)
+    raise SystemExit(f"[tts] ÉCHEC ({role_name}) après {attempts} essais ({last}). Pas de repli de voix.")
 
 
 def ff(*args):

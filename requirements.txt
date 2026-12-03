@@ -1,3 +1,12 @@
-numpy==2.5.3
+# Synthèse vocale locale, gratuite, sans compte : Qwen3-TTS (Apache-2.0) ; contrôle + horodatage : faster-whisper (MIT).
+# CPU uniquement (runner GitHub : 4 vCPU / 16 Go). Installer torch depuis l'index CPU :
+#   pip install --index-url https://download.pytorch.org/whl/cpu torch==2.15.0
+#   pip install -r requirements.txt
+numpy==2.5.5
 scipy==1.18.1
-edge-tts==7.3.1
+soundfile==0.14.0
+qwen-tts==0.1.1
+transformers==4.57.3
+accelerate==1.12.0
+faster-whisper==1.2.1
+ctranslate2==4.9.1

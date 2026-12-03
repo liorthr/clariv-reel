@@ -9,7 +9,23 @@ import numpy as np
 from scipy.signal import resample
 
 sys.path.insert(0, str(Path(__file__).parent))
-from voice_common import _edge, decode  # noqa: E402
+from voice_common import decode  # noqa: E402
+
+
+async def _edge(text, out_mp3, r):
+    """Outil ponctuel (asset déjà généré et versionné) : voix Edge TTS mélangées en brouhaha inintelligible.
+    Nécessite `pip install edge-tts==7.3.1` ; jamais utilisé par le pipeline de production."""
+    import ssl
+    import edge_tts
+    import edge_tts.communicate as c
+    ca = os.environ.get("SSL_CERT_FILE")
+    if ca and os.path.exists(ca):
+        c._SSL_CTX = ssl.create_default_context(cafile=ca)
+    audio = bytearray()
+    async for ch in edge_tts.Communicate(text, r["voice"], proxy=os.environ.get("HTTPS_PROXY") or None).stream():
+        if ch["type"] == "audio":
+            audio += ch["data"]
+    out_mp3.write_bytes(bytes(audio))
 import sfx  # noqa: E402
 
 OUT = sfx.ROOT / "assets/audio/amb/cafe-babble.mp3"

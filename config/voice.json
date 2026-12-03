@@ -1,9 +1,22 @@
 {
-  "engine": "edge-tts",
+  "engine": "qwen3-tts",
+  "model": { "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-Base", "revision": "fd4b254389122332181a7c3db7f27e918eec64e3", "license": "Apache-2.0" },
+  "asr": { "repo": "Systran/faster-whisper-small", "revision": "536b0662742c02347bc0e980a01041f333bce120", "min_score": 0.85 },
   "roles": {
-    "leo": { "voice": "fr-FR-RemyMultilingualNeural", "rate": "+0%", "pitch": "+0Hz", "f0_range": [70, 165] },
-    "interlocuteur": { "voice": "fr-FR-VivienneMultilingualNeural", "rate": "+0%", "pitch": "+0Hz", "f0_range": [150, 320] }
+    "leo": {
+      "ref_audio": "assets/voices/leo.wav",
+      "ref_text": "Salut, moi c'est Léo. Aujourd'hui je vais vous montrer une astuce toute simple, et vous allez voir, ça change tout.",
+      "design": "leo-A-chaleureux : homme ~30 ans, voix chaude, médium, accent français natif, mentor souriant et énergique (voix synthétique conçue par description, validée le 2026-12-03)",
+      "f0_range": [95, 215]
+    },
+    "interlocuteur": {
+      "ref_audio": "assets/voices/interlocuteur.wav",
+      "ref_text": "Bonjour, je vous appelle parce que j'ai vu votre page, et j'aurais une petite question à vous poser.",
+      "design": "cliente-A-naturelle : femme ~35 ans, voix naturelle et chaleureuse, accent français natif, petite commerçante spontanée (voix synthétique conçue par description, validée le 2026-12-03)",
+      "f0_range": [195, 360]
+    }
   },
+  "attempts": 4,
   "pause_between_lines_ms": 250,
   "pause_before_cta_ms": 250,
   "target_lufs": -16,

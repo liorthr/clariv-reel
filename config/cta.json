@@ -3,6 +3,9 @@
   "display": "Lien en bio",
   "audio": "assets/audio/cta.mp3",
   "timings": "assets/audio/cta.timings.json",
-  "frozen": false,
-  "note": "Texte validé par l'utilisateur le 2026-12-03 ; mp3 généré et figé (SHA-256) à l'étape 2."
+  "frozen": true,
+  "sha256": "cb4c668641c5baf1b862c7b3f03f53ed946f1ef56fabd096e053266c4eb7cb4c",
+  "timings_sha256": "bbb1b3b97db04c028ab580546291eba48b2a8357569c48f38bf2608eccc36592",
+  "frozen_on": "2026-12-03",
+  "voice": "leo (assets/voices/leo.wav)"
 }
