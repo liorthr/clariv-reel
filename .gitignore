@@ -1,0 +1,9 @@
+node_modules/
+out/
+.env
+.cache/
+*.log
+.DS_Store
+__pycache__/
+public/runtime/
+watchdog.txt

@@ -1,0 +1,8 @@
+{
+  "spoken_text": "Cliquez sur le lien en bio.",
+  "display": "Lien en bio",
+  "audio": "assets/audio/cta.mp3",
+  "timings": "assets/audio/cta.timings.json",
+  "frozen": false,
+  "note": "Texte validé par l'utilisateur le 2026-12-03 ; mp3 généré et figé (SHA-256) à l'étape 2."
+}

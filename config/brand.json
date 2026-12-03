@@ -1,0 +1,20 @@
+{
+  "name": "Clariv",
+  "site": "clariv.clariv-contact-387.workers.dev",
+  "source": "Couleurs relevées sur une capture du site Clariv fournie par l'utilisateur (2026-12-03)",
+  "colors": {
+    "brand": "#5b3fd0",
+    "deep": "#331f7c",
+    "ink": "#191b1d",
+    "white": "#ffffff",
+    "soft": "#f4f2fb",
+    "line": "#eaeaea",
+    "muted": "#6b6e75",
+    "parcoursIA": "#6447d0",
+    "parcoursVideo": "#cd3a51",
+    "parcoursSites": "#1a76c4",
+    "parcoursDev": "#198268"
+  },
+  "font": { "family": "Inter", "weights": ["700", "800", "900"] },
+  "mascot": "Léo : hoodie violet Clariv avec logo C, casque audio blanc autour du cou"
+}
