@@ -6,7 +6,7 @@ Un seul style, une seule mascotte, un seul éclairage. Toute nouvelle scène ré
 - **Caméra = les yeux du spectateur** : hauteur 1,22 m (assis), focale 66°, légère « respiration » (oscillation lente ±6 mm, période ~4 s) et micro-décalages entre étapes. Jamais de plan extérieur au POV.
 - **Mascotte unique : Léo**, mentor assis en face, qui parle à la caméra. Hoodie violet Clariv `#5B3FD0` avec logo « C », casque audio blanc autour du cou, cheveux bruns avec mèche, grands yeux simples, aucune texture réaliste de visage.
 - **Mains du spectateur** : toujours la même peau `#E3AD87` et le même pull gris anthracite `#3A3D4A` à poignets côtelés. Elles tiennent / utilisent un objet par scène : téléphone, ordinateur, carnet, tasse, tablette.
-- **Rendu** : 3D stylisé doux, formes arrondies, matières mates (tissu avec reflet de velours, peau satinée, écrans brillants), éclairage d'intérieur (RoomEnvironment) + lumière clé chaude côté fenêtre + contre-jour froid, tonemapping ACES.
+- **Rendu** : 3D stylisé doux, formes arrondies, matières mates (tissu avec reflet de velours, peau satinée, écrans brillants), éclairage direct uniquement : ciel/sol doux + lumière clé chaude côté fenêtre + contre-jour froid, tonemapping ACES appliqué à chaque image (pas de lumière d'environnement : elle délave l'image).
 - **Profondeur de champ** : décor rendu dans un calque séparé et flouté (10 px) ; table, Léo et mains nets.
 - **Décors** (même kit de formes) : bureau à domicile, café, train, coworking, salle de visio, chambre d'étudiant.
 - **Couleurs** : violet `#5B3FD0`, violet profond `#331F7C`, encre `#191B1D`, blanc ; couleurs des parcours (vidéo `#CD3A51`, sites `#1A76C4`, dev `#198268`) en accent selon le thème.

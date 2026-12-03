@@ -15,7 +15,29 @@ export type LeoPose = {
   blink?: number; // 0 ouvert → 1 fermé
   brow?: number; // -1 froncé → 1 surpris
   gesture: "explique" | "accueil" | "repos";
+  /** Mélange continu des gestes (animation) : poids [repos, explique, accueil]. Prioritaire sur `gesture`. */
+  mix?: [number, number, number];
   headTilt?: number;
+  nod?: number; // hochement (rad, + = vers le bas)
+  yaw?: number; // tête tournée (rad)
+  lean?: number; // buste penché vers l'avant (rad)
+};
+
+type ArmPose = { el: V3; wr: V3; fd: V3; pn: V3; curls: [number, number, number, number]; spread: number; thumbOpen: number };
+const ARM: Record<"repos" | "explique" | "accueil", ArmPose> = {
+  repos: { el: [0.29, 0.02, 0.1], wr: [0.17, 0.03, 0.3], fd: [-0.55, -0.12, 0.83], pn: [0, -1, 0], curls: [0.35, 0.45, 0.5, 0.55], spread: 0.06, thumbOpen: 0.5 },
+  explique: { el: [0.31, 0.04, 0.12], wr: [0.24, 0.12, 0.3], fd: [-0.35, 0.25, 0.9], pn: [-0.25, 0.92, 0.1], curls: [0.18, 0.22, 0.28, 0.34], spread: 0.035, thumbOpen: 0.8 },
+  accueil: { el: [0.31, 0.04, 0.12], wr: [0.33, 0.2, 0.3], fd: [0.25, 0.9, 0.3], pn: [-0.1, -0.25, 0.96], curls: [0.08, 0.1, 0.14, 0.2], spread: 0.035, thumbOpen: 0.8 },
+};
+const blendArm = (w: [number, number, number]): ArmPose => {
+  const ks = ["repos", "explique", "accueil"] as const;
+  const s = w[0] + w[1] + w[2] || 1;
+  const lin = (f: (a: ArmPose) => number[]) => f(ARM.repos).map((_, i) => ks.reduce((acc, k, j) => acc + (w[j] / s) * f(ARM[k])[i], 0));
+  const nrm = (v: number[]) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l] as V3; };
+  return {
+    el: lin((a) => a.el) as V3, wr: lin((a) => a.wr) as V3, fd: nrm(lin((a) => a.fd)), pn: nrm(lin((a) => a.pn)),
+    curls: lin((a) => a.curls) as [number, number, number, number], spread: lin((a) => [a.spread])[0], thumbOpen: lin((a) => [a.thumbOpen])[0],
+  };
 };
 
 const fabricMat = (c: string) =>
@@ -69,17 +91,18 @@ export const Leo: React.FC<{ pose: LeoPose; p: V3; ry?: number }> = ({ pose, p, 
     return new THREE.LatheGeometry(pts, 48);
   }, []);
 
-  const { mouth, smile = 0.4, blink = 0, brow = 0, headTilt = 0 } = pose;
+  const { mouth, smile = 0.4, blink = 0, brow = 0, headTilt = 0, nod = 0, yaw = 0, lean = 0 } = pose;
   const hy = 0.565;
   // bras
   const shL: V3 = [-0.2, 0.22, 0], shR: V3 = [0.2, 0.22, 0];
   const elL: V3 = [-0.29, 0.02, 0.1], wrL: V3 = [-0.17, 0.03, 0.3];
   const gest = pose.gesture;
-  const elR: V3 = gest === "repos" ? [0.29, 0.02, 0.1] : [0.31, 0.04, 0.12];
-  const wrR: V3 = gest === "repos" ? [0.17, 0.03, 0.3] : gest === "accueil" ? [0.33, 0.2, 0.3] : [0.24, 0.12, 0.3];
+  const arm = blendArm(pose.mix ?? (gest === "repos" ? [1, 0, 0] : gest === "explique" ? [0, 1, 0] : [0, 0, 1]));
+  const elR = arm.el, wrR = arm.wr;
 
   return (
     <group position={p} rotation={[0, ry, 0]}>
+     <group rotation={[lean, 0, 0]}>
       {/* buste en hoodie */}
       <mesh geometry={torso} material={hoodie} scale={[1.12, 1, 0.74]} castShadow receiveShadow />
       {/* capuche posée dans le dos */}
@@ -121,15 +144,10 @@ export const Leo: React.FC<{ pose: LeoPose; p: V3; ry?: number }> = ({ pose, p, 
         return <mesh key={i} material={hoodieDeep} position={c} quaternion={new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), d)}><torusGeometry args={[0.046, 0.016, 10, 28]} /></mesh>;
       })}
       <Hand wrist={wrL} fingerDir={[0.55, -0.12, 0.83]} palmNormal={[0, -1, 0]} side={-1} skin={LEO.skin} scale={1.25} curls={[0.35, 0.45, 0.5, 0.55]} />
-      {gest === "repos" ? (
-        <Hand wrist={wrR} fingerDir={[-0.55, -0.12, 0.83]} palmNormal={[0, -1, 0]} side={1} skin={LEO.skin} scale={1.25} curls={[0.35, 0.45, 0.5, 0.55]} />
-      ) : (
-        <Hand wrist={wrR} fingerDir={gest === "accueil" ? [0.25, 0.9, 0.3] : [-0.35, 0.25, 0.9]} palmNormal={gest === "accueil" ? [-0.1, -0.25, 0.96] : [-0.25, 0.92, 0.1]} side={1} skin={LEO.skin} scale={1.25}
-          curls={gest === "accueil" ? [0.08, 0.1, 0.14, 0.2] : [0.18, 0.22, 0.28, 0.34]} spread={0.035} thumb={{ open: 0.8, curl: 0.1 }} />
-      )}
+      <Hand wrist={wrR} fingerDir={arm.fd} palmNormal={arm.pn} side={1} skin={LEO.skin} scale={1.25} curls={arm.curls} spread={arm.spread} thumb={{ open: arm.thumbOpen, curl: 0.1 }} />
 
       {/* tête */}
-      <group position={[0, hy, 0]} rotation={[0, 0, headTilt]}>
+      <group position={[0, hy, 0]} rotation={[nod, yaw, headTilt]}>
         <mesh material={skin} scale={[1.02, 1.04, 0.96]} castShadow><sphereGeometry args={[0.17, 64, 48]} /></mesh>
         
         {[-1, 1].map((s) => (
@@ -166,6 +184,7 @@ export const Leo: React.FC<{ pose: LeoPose; p: V3; ry?: number }> = ({ pose, p, 
         ))}
         {[-1, 1].map((s) => <mesh key={s} material={hair} position={[s * 0.158, 0.035, 0.02]} scale={[0.35, 0.8, 0.6]}><sphereGeometry args={[0.05, 16, 12]} /></mesh>)}
       </group>
+     </group>
     </group>
   );
 };

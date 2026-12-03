@@ -171,6 +171,32 @@ def pop(seed=6):
 
 # ---------------------------------------------------------------- ambiances (lits sonores)
 
+
+def ring(seed=8, dur=2.2):
+    """Sonnerie d'appel vidéo : arpège doux type marimba (do-mi-sol), deux fois."""
+    out = np.zeros(int(dur * SR))
+    for rep in range(2):
+        for k, f in enumerate([523.25, 659.25, 783.99]):
+            n = int(0.7 * SR)
+            t = np.arange(n) / SR
+            tone = (np.sin(2 * np.pi * f * t) + 0.3 * np.sin(2 * np.pi * 4 * f * t) * np.exp(-t * 30)) * np.exp(-t * 6)
+            i = int((rep * 1.1 + k * 0.12) * SR)
+            j = min(len(out), i + n)
+            out[i:j] += (tone * env(n, 0.002 * SR, 0.05 * SR, "lin"))[: j - i]
+    return reverb(stereo(at_level(out, -22), 0.25), rt=0.4, wet=0.2)
+
+
+def blip(seed=9, up=True):
+    """Appel connecté / raccroché : deux notes brèves."""
+    out = np.zeros(int(0.35 * SR))
+    for k, f in enumerate([880, 1320] if up else [1320, 880]):
+        n = int(0.14 * SR)
+        t = np.arange(n) / SR
+        i = int(k * 0.1 * SR)
+        out[i:i + n] += np.sin(2 * np.pi * f * t) * np.exp(-t * 25)
+    return stereo(at_level(out, -26), 0.25)
+
+
 def _chirp(rng):
     n = int(rng.uniform(0.05, 0.13) * SR)
     t = np.arange(n) / SR

@@ -15,24 +15,33 @@ import { fontFamily } from "../font";
  */
 export const BR = { brand: "#5b3fd0", deep: "#331f7c", ink: "#191b1d", white: "#ffffff", soft: "#f4f2fb", line: "#eaeaea", muted: "#6b6e75",
   red: "#cd3a51", blue: "#1a76c4", green: "#198268" };
-const SKIN = "#e3ad87", SLEEVE = "#3a3d4a";
-const DPR = 0.75;
+export const SKIN = "#e3ad87", SLEEVE = "#3a3d4a";
+export const DPR = 0.75;
 
-const Env: React.FC<{ intensity?: number }> = ({ intensity = 0.55 }) => {
+/**
+ * Tonemapping ACES appliqué PENDANT le rendu (pas dans un effet) : chaque image, y compris la première d'un onglet
+ * de rendu, est identique. Constat du 2026-12-03 : la lumière d'environnement (RoomEnvironment) appliquée dans un
+ * effet n'apparaissait que sur une partie des images (vidéo délavée) ; le style validé correspond à l'éclairage
+ * direct seul. Intensité d'environnement à 0 par défaut = style validé à l'étape 1.
+ */
+export const Env: React.FC<{ intensity?: number }> = ({ intensity = 0 }) => {
   const { gl, scene } = useThree();
-  useEffect(() => {
+  const env = useMemo(() => {
+    if (intensity <= 0) return null;
     const pm = new THREE.PMREMGenerator(gl);
-    const env = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environment = env;
-    (scene as any).environmentIntensity = intensity;
-    gl.toneMapping = THREE.ACESFilmicToneMapping;
-    gl.toneMappingExposure = 1.05;
-    return () => { env.dispose(); pm.dispose(); };
-  }, [gl, scene, intensity]);
+    const tex = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    pm.dispose();
+    return tex;
+  }, [gl, intensity > 0]);
+  scene.environment = env;
+  (scene as any).environmentIntensity = intensity;
+  gl.toneMapping = THREE.ACESFilmicToneMapping;
+  gl.toneMappingExposure = 1.05;
+  useEffect(() => () => env?.dispose(), [env]);
   return null;
 };
 
-const Cam: React.FC<{ pos: V3; look: V3 }> = ({ pos, look }) => {
+export const Cam: React.FC<{ pos: V3; look: V3 }> = ({ pos, look }) => {
   const { camera } = useThree();
   camera.position.set(...pos);
   camera.lookAt(...look);
@@ -40,7 +49,7 @@ const Cam: React.FC<{ pos: V3; look: V3 }> = ({ pos, look }) => {
 };
 
 /** Éclairage unique du style : clé chaude côté fenêtre, contre-jour froid, débouchage doux. */
-const Lights: React.FC<{ key2?: string }> = ({ key2 = "#fff1df" }) => (
+export const Lights: React.FC<{ key2?: string }> = ({ key2 = "#fff1df" }) => (
   <>
     <hemisphereLight args={["#f3f0ff", "#6d6270", 0.55]} />
     <directionalLight position={[-2.2, 3.0, 1.0]} color={key2} intensity={2.6} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024}
@@ -83,7 +92,7 @@ const useLaptopTex = () =>
     g.fillStyle = "#d9dae0"; [535, 590].forEach((y, i) => { roundRect(g, 80, y - 16, [600, 420][i], 22, 11); g.fill(); });
   }, []);
 
-const useNoteTex = () =>
+export const useNoteTex = () =>
   useCanvasTex(600, 800, (g) => {
     g.fillStyle = "#fffdf8"; g.fillRect(0, 0, 600, 800);
     g.strokeStyle = "#dfe6f2"; g.lineWidth = 3; for (let y = 120; y < 800; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(600, y); g.stroke(); }
@@ -111,7 +120,7 @@ const PhoneInHand: React.FC = () => {
   );
 };
 
-const Laptop: React.FC = () => {
+export const Laptop: React.FC = () => {
   const tex = useLaptopTex();
   const scr = useMemo(() => new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }), [tex]);
   return (
@@ -130,7 +139,7 @@ const Laptop: React.FC = () => {
   );
 };
 
-const Cup: React.FC<{ p: V3; c: string; lid?: boolean }> = ({ p, c, lid }) => (
+export const Cup: React.FC<{ p: V3; c: string; lid?: boolean }> = ({ p, c, lid }) => (
   <group position={p}>
     <Cyl p={[0, 0.055, 0]} r={0.036} r2={0.042} h={0.11} c={c} rough={0.5} />
     <Cyl p={[0, 0.05, 0]} r={0.0375} r2={0.041} h={0.045} c="#c8a27a" rough={0.9} />
@@ -138,7 +147,7 @@ const Cup: React.FC<{ p: V3; c: string; lid?: boolean }> = ({ p, c, lid }) => (
   </group>
 );
 
-const Plant: React.FC<{ p: V3; s?: number }> = ({ p, s = 1 }) => (
+export const Plant: React.FC<{ p: V3; s?: number }> = ({ p, s = 1 }) => (
   <group position={p} scale={s}>
     <Cyl p={[0, 0.12, 0]} r={0.1} r2={0.13} h={0.24} c="#efe6dc" rough={0.9} />
     {Array.from({ length: 9 }).map((_, i) => {
@@ -149,7 +158,7 @@ const Plant: React.FC<{ p: V3; s?: number }> = ({ p, s = 1 }) => (
 );
 
 /* ---------------- Décors (flous) ---------------- */
-const HomeOffice = () => (
+export const HomeOffice = () => (
   <group>
     <RBox p={[0, 1.5, -2.7]} s={[5, 3, 0.1]} c="#f2ede7" rad={0.01} rough={0.95} />
     <RBox p={[1.0, 1.55, -2.62]} s={[1.1, 1.35, 0.05]} c="#ffffff" rad={0.02} />
@@ -168,7 +177,7 @@ const HomeOffice = () => (
   </group>
 );
 
-const Cafe = () => (
+export const Cafe = () => (
   <group>
     <RBox p={[0, 1.5, -2.8]} s={[5, 3, 0.1]} c="#ead9c8" rad={0.01} rough={0.95} />
     {Array.from({ length: 14 }).map((_, i) => <RBox key={i} p={[-2.4 + i * 0.37, 0.5, -2.74]} s={[0.34, 1.0, 0.04]} c={i % 2 ? "#2d6a5a" : "#2a6355"} rad={0.01} />)}
@@ -189,7 +198,7 @@ const Cafe = () => (
   </group>
 );
 
-const Train = () => (
+export const Train = () => (
   <group>
     {/* paroi + grande fenêtre avec paysage */}
     <RBox p={[-0.95, 1.2, -1.4]} s={[0.08, 2.4, 3]} c="#e9ebf0" rad={0.02} />

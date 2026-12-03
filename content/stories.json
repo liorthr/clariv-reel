@@ -1,0 +1,114 @@
+[
+ {
+  "id": "clariv-001",
+  "decor": "bureau",
+  "theme": "premier-client",
+  "contact": {
+   "name": "Julie",
+   "business": "Salon Coupe & Co",
+   "color": "#cd3a51",
+   "fictional": true
+  },
+  "lines": [
+   {
+    "beat": "hook",
+    "role": "leo",
+    "gesture": "accueil",
+    "text": "Votre premier client ne viendra peut-être pas d'une publicité. Il est souvent déjà dans votre entourage."
+   },
+   {
+    "beat": "probleme",
+    "role": "leo",
+    "gesture": "explique",
+    "text": "Le problème : quand quelqu'un vous demande enfin un devis, on répond souvent trop vite avec un prix. Et la personne ne revient pas."
+   },
+   {
+    "beat": "probleme",
+    "role": "interlocuteur",
+    "channel": "message",
+    "text": "Bonjour ! J'ai vu votre page. Vous pourriez créer le site de mon salon ? Et ça coûterait combien ?"
+   },
+   {
+    "beat": "probleme",
+    "role": "leo",
+    "gesture": "explique",
+    "text": "Elle vous demande un prix. Mais elle ne vous a pas encore dit ce qu'elle veut vraiment."
+   },
+   {
+    "beat": "astuce",
+    "role": "leo",
+    "gesture": "explique",
+    "text": "Mon astuce : avant de parler de prix, reformulez sa demande en une phrase. Elle verra que vous avez compris son besoin.",
+    "card": {
+     "kind": "astuce",
+     "tag": "ASTUCE",
+     "title": "Reformulez la demande",
+     "sub": "avant de parler de prix",
+     "trigger": "reformulez"
+    }
+   },
+   {
+    "beat": "exemple",
+    "role": "leo",
+    "gesture": "explique",
+    "text": "Par exemple : vous voulez un site simple, pour présenter vos tarifs et prendre les rendez-vous en ligne, c'est bien ça ?",
+    "card": {
+     "kind": "checklist",
+     "tag": "EXEMPLE",
+     "title": "Sa demande, en une phrase",
+     "items": [
+      {
+       "label": "Un site simple",
+       "trigger": "simple"
+      },
+      {
+       "label": "Ses tarifs",
+       "trigger": "tarifs"
+      },
+      {
+       "label": "Rendez-vous en ligne",
+       "trigger": "rendez-vous"
+      }
+     ]
+    }
+   },
+   {
+    "beat": "exemple",
+    "role": "interlocuteur",
+    "channel": "message",
+    "text": "Oui, c'est exactement ça ! Merci, c'est beaucoup plus clair comme ça."
+   },
+   {
+    "beat": "conclusion",
+    "role": "leo",
+    "gesture": "accueil",
+    "text": "Une première vente peut commencer par une simple question bien posée. Les résultats varient selon votre situation, et pensez à déclarer votre activité.",
+    "card": {
+     "kind": "etape",
+     "tag": "AVANT DE FACTURER",
+     "title": "Déclarez votre activité",
+     "sub": "autoentrepreneur.urssaf.fr",
+     "trigger": "résultats"
+    }
+   }
+  ],
+  "source": {
+   "title": "Devenir auto-entrepreneur (déclaration d'activité)",
+   "url": "https://www.autoentrepreneur.urssaf.fr/portail/accueil/creer-mon-auto-entreprise.html"
+  },
+  "volatile": false,
+  "verify_date": "2026-12-03",
+  "caption": {
+   "youtube_title": "Votre premier client est peut-être déjà dans votre entourage",
+   "tiktok": "Avant de donner un prix, reformulez la demande. Une astuce simple pour un premier client. #freelance #ia #clariv",
+   "hashtags": [
+    "#freelance",
+    "#ia",
+    "#premierclient",
+    "#microentreprise",
+    "#astuce",
+    "#clariv"
+   ]
+  }
+ }
+]
